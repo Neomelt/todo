@@ -28,7 +28,8 @@ function GoalsForm() {
   const [rows, setRows] = useState((doc.extras?.yearGoals ?? []).map((entry, i) => {
     const goal = normalizeGoal(entry);
     const linked = typeof goal === "object";
-    return { id: i, original: goal, text: linked ? goal.text : goal ?? "", group: linked ? goal.group : "", target: linked ? goal.target : 10, missing: linked && !allCards(doc).some((card) => card.id === goal.group) };
+    const missing = linked && !allCards(doc).some((card) => card.id === goal.group);
+    return { id: i, original: goal, text: linked ? goal.text : goal ?? "", group: linked && !missing ? goal.group : "", target: linked ? goal.target : 10, missing };
   }));
   const update = (id, patch) => setRows((current) => current.map((row) => row.id === id ? { ...row, ...patch } : row));
   const save = () => act.extras({

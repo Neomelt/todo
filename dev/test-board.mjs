@@ -476,6 +476,21 @@ const deletedGoalItem = (await doc()).items.some((item) => item.id === "fx-d1");
 const deletedGoalBadge = await ev(`document.querySelector('.goal-prog')?.textContent.trim() ?? "missing"`);
 check("B4: deleting a done item updates progress to 4/10", !deletedGoalItem && deletedGoalBadge === "4/10", `item remains: ${deletedGoalItem}; badge: ${deletedGoalBadge}`);
 
+await api("POST", "/api/groups", { section: "s-fx", title: "待删除目标卡" });
+const missingCardId = (await doc()).groups.find((group) => group.title === "待删除目标卡").id;
+await api("PATCH", "/api/extras", { yearGoals: [{ text: "删除卡片后解绑", group: missingCardId, target: 10 }] });
+await api("DELETE", `/api/groups/${missingCardId}`);
+await reloadPage();
+await waitFor(`document.querySelector('.goal-prog')?.textContent.trim() === "卡片已删"`);
+check("B6: deleted linked card is labeled in display", await ev(`document.querySelector('.goal-prog')?.textContent.trim() === "卡片已删"`), JSON.stringify((await doc()).extras.yearGoals));
+await click(`[...document.querySelectorAll('header .tbtn')].find((b) => b.textContent === "编辑布局")`); await sleep(200);
+await click(`document.querySelector('#b-goals .addlink')`); await sleep(250);
+await waitFor(`!!document.querySelector('#b-goals .goal-card')`);
+check("B6: deleted binding falls back to unbound with a hint", await ev(`document.querySelector('#b-goals .goal-card')?.value === "" && !!document.querySelector('#b-goals .goal-missing')`), await ev(`JSON.stringify({ value: document.querySelector('#b-goals .goal-card')?.value, hint: !!document.querySelector('#b-goals .goal-missing') })`));
+await click(`${btn("#b-goals .form", "保存")}`); await sleep(500);
+check("B6: saving deleted binding succeeds and stores plain text", JSON.stringify((await doc()).extras.yearGoals) === JSON.stringify(["删除卡片后解绑"]));
+await click(`[...document.querySelectorAll('header .tbtn')].find((b) => b.textContent === "完成编辑")`); await sleep(200);
+
 // 14. Phone (390×844, touch): nothing sticks out sideways; a one-line header bar; status pills show only the icon; popups rise
 //     from the bottom and lock the page behind them, and tapping the mask closes them without hitting what is underneath;
 //     agent cards have the checked, done and ⋯ buttons, with edit inside ⋯; the month calendar lists the month's items below it;
