@@ -125,6 +125,17 @@ export const patchSettings = (doc, b) => merge(doc, "settings", pick(b, Object.k
 export function patchExtras(doc, b) {
   const next = {};
   if (b.yearGoalsTitle !== undefined) next.yearGoalsTitle = String(b.yearGoalsTitle);
-  if (Array.isArray(b.yearGoals)) next.yearGoals = b.yearGoals.map(String).filter((x) => x.trim());
+  if (Array.isArray(b.yearGoals)) {
+    next.yearGoals = b.yearGoals.flatMap((entry) => {
+      if (typeof entry === "string") return entry.trim() ? [entry] : [];
+      if (!entry || typeof entry !== "object" || typeof entry.text !== "string" || !entry.text.trim()) return [];
+      const text = entry.text.trim();
+      const group = typeof entry.group === "string" ? entry.group.trim() : "";
+      if (!group) return [text];
+      if (!Number.isInteger(entry.target) || entry.target < 1) throw invalid("目标数要是大于 0 的整数");
+      if (!doc.groups.some((g) => g.id === group)) throw invalid(`没有这个分组：${group}`);
+      return [{ text, group, target: entry.target }];
+    });
+  }
   return merge(doc, "extras", next, "extras");
 }

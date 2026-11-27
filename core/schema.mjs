@@ -3,6 +3,7 @@
 // Everything the board's settings can change lives in theme / settings; to add a setting, add a default here (the API accepts
 // only the fields listed here).
 import { nowIso } from "./doc.mjs";
+import { normalizeGoal } from "../web/lib/goals.js";
 
 export const DEFAULT_THEME = {
   mode: "auto",            // auto = follow the system / light / dark
@@ -53,6 +54,7 @@ export function normalize(doc) {
   doc.groups ??= [];
   doc.items ??= [];
   doc.extras ??= {};
+  if (Array.isArray(doc.extras.yearGoals)) doc.extras.yearGoals = doc.extras.yearGoals.map(normalizeGoal).filter((goal) => goal !== null);
   doc.theme = { ...DEFAULT_THEME, ...(doc.theme ?? {}) };
   doc.places ??= [];
   doc.places = doc.places.filter((p, k, all) => p?.name?.trim() && all.findIndex((q) => q.name === p.name) === k);

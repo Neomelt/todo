@@ -24,3 +24,4 @@ export { LABEL, SHORT, ICON, ORDER, OPEN, sections as sectionsOf, groupsOf, item
 export { ymd } from "./web/lib/due.js";
 export { repeatLabel, repeatDay, repeatState, agentActive } from "./web/lib/repeat.js";
 export { placesByRecency } from "./web/lib/places.js";
+export { normalizeGoal, goalProgress } from "./web/lib/goals.js";

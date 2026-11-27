@@ -4,6 +4,7 @@ import { LABEL, ICON, OPEN, sections, groupsOf, itemsOf } from "../web/lib/model
 import { repeatLabel, repeatState, agentActive } from "../web/lib/repeat.js";
 import { placesByRecency } from "../web/lib/places.js";
 import { ago as rel } from "../web/lib/time.js";
+import { goalProgress } from "../web/lib/goals.js";
 
 const minute = (iso) => iso.slice(0, 16).replace("T", " ");
 
@@ -57,7 +58,11 @@ export function toMarkdown(doc) {
   }
   if (doc.extras?.yearGoals?.length) {
     out.push(`## ${doc.extras.yearGoalsTitle ?? "年度目标"}`, "");
-    for (const g of doc.extras.yearGoals) out.push(`- ${g}`);
+    for (const goal of doc.extras.yearGoals) {
+      const progress = goalProgress(doc, goal);
+      const suffix = !progress.linked ? "" : progress.groupMissing ? "（绑定卡片已删除）" : `（${progress.done}/${progress.target}）`;
+      out.push(`- ${progress.text}${suffix}`);
+    }
     out.push("");
   }
   return out.join("\n");
