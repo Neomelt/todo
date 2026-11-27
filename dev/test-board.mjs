@@ -36,6 +36,8 @@ function fixtures(d) {
     mk("fx-old3", "测试早做完三", "done", 50, { doneAt: ago(12 * D), updatedAt: ago(12 * D) }),
     mk("fx-x", "测试不做了", "dropped", 60, { updatedAt: ago(H / 2) }),
   );
+  d.extras.yearGoals = [];
+  d.extras.yearGoalsTitle = "年度目标";
 }
 // A fixed look for the tests (independent of the settings saved in the data): hero off (saves time), closed items hidden,
 // three agent columns, bars for "recently done"
@@ -195,14 +197,44 @@ check("switch to two columns in the settings", (await doc()).theme.agentCols ===
 await ev(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), true`); await sleep(500);
 check("Esc closes the settings", !(await ev(`!!document.querySelector('.drawer')`)));
 
-// 10. layout editing: the form for editing a section appears in the card column on the right
+// 10. yearly goals: edit a linked goal, then watch its derived progress follow card changes
+await click(`[...document.querySelectorAll('header .tbtn')].find((b) => b.textContent === "编辑布局")`); await sleep(200);
+await click(`document.querySelector('#b-goals .addlink')`); await sleep(250);
+await click(`document.querySelector('#b-goals .goal-add')`); await sleep(150);
+await type(`document.querySelector('#b-goals .goal-text')`, "测试完成目标");
+await ev(`(() => { const e = document.querySelector('#b-goals .goal-card'); e.value = "g-fx"; e.dispatchEvent(new Event("change", { bubbles: true })); return true })()`); await sleep(100);
+await type(`document.querySelector('#b-goals .goal-target')`, "10");
+check("goal editor offers card binding and target controls", await ev(`!!document.querySelector('#b-goals .goal-card option[value="g-fx"]') && !!document.querySelector('#b-goals .goal-target')`));
+if (process.env.GOAL_EDITOR_SCREENSHOT) await page.screenshot(process.env.GOAL_EDITOR_SCREENSHOT);
+await click(`${btn("#b-goals .form", "保存")}`); await sleep(500);
+check("linked goal saves structured data instead of object text", JSON.stringify((await doc()).extras.yearGoals) === JSON.stringify([{ text: "测试完成目标", group: "g-fx", target: 10 }]));
+check("B1: folded and current done items count toward 5/10", await ev(`document.querySelector('.goal-prog')?.textContent.trim() === "5/10"`));
+if (process.env.GOAL_PROGRESS_BEFORE_SCREENSHOT) {
+  await ev(`document.querySelector('#b-goals').scrollIntoView({ block: "center" })`); await sleep(250);
+  await page.screenshot(process.env.GOAL_PROGRESS_BEFORE_SCREENSHOT);
+}
+await click(`${row("测试没做完一")}.querySelector('.pill')`); await sleep(150);
+await click(opt("做完了")); await sleep(600);
+check("B2: completing a card item updates progress to 6/10", await ev(`document.querySelector('.goal-prog')?.textContent.trim() === "6/10"`));
+if (process.env.GOAL_PROGRESS_SCREENSHOT) {
+  await ev(`document.querySelector('#b-goals').scrollIntoView({ block: "center" })`); await sleep(250);
+  await page.screenshot(process.env.GOAL_PROGRESS_SCREENSHOT);
+}
+await click(`${row("测试没做完一")}.querySelector('.pill')`); await sleep(150);
+await click(opt("还没做")); await sleep(600);
+check("B3: reopening the card item returns progress to 5/10", await ev(`document.querySelector('.goal-prog')?.textContent.trim() === "5/10"`));
+badFonts = await cjkFonts();
+check("B5: goal badges and deleted-card labels use body fonts", !badFonts.length, badFonts.slice(0, 3).join(" | "));
+await click(`[...document.querySelectorAll('header .tbtn')].find((b) => b.textContent === "完成编辑")`); await sleep(200);
+
+// 11. layout editing: the form for editing a section appears in the card column on the right
 await click(`[...document.querySelectorAll('header .tbtn')].find((b) => b.textContent === "编辑布局")`); await sleep(200);
 await click(`document.querySelector('main section.block[id^="b-s-"] .side .tool[title="改名字"]')`); await sleep(300);
 check("the section form is in the card column", await ev(`!!document.querySelector('main section.block .stack > .card .form')`));
 await click(`${btn("main section.block .stack .form", "取消")}`); await sleep(200);
 await click(`[...document.querySelectorAll('header .tbtn')].find((b) => b.textContent === "完成编辑")`); await sleep(200);
 
-// 11. only the ✎ on the right opens the editor: clicking the title does not; clicking an item on the calendar only scrolls to
+// 12. only the ✎ on the right opens the editor: clicking the title does not; clicking an item on the calendar only scrolls to
 //     that item and highlights it briefly
 {
   const t = (await doc()).items.find((i) => i.status === "todo" && !i.repeat);
@@ -436,6 +468,13 @@ await api("PATCH", "/api/theme", { closedMode: "recent" });
   await api("PATCH", "/api/theme", { agentFx: "shatter", checkFx: "confetti" });
   await reloadPage();
 }
+
+await api("PATCH", "/api/items/fx-o2", { status: "todo" });
+await api("DELETE", "/api/items/fx-d1");
+await reloadPage();
+const deletedGoalItem = (await doc()).items.some((item) => item.id === "fx-d1");
+const deletedGoalBadge = await ev(`document.querySelector('.goal-prog')?.textContent.trim() ?? "missing"`);
+check("B4: deleting a done item updates progress to 4/10", !deletedGoalItem && deletedGoalBadge === "4/10", `item remains: ${deletedGoalItem}; badge: ${deletedGoalBadge}`);
 
 // 14. Phone (390×844, touch): nothing sticks out sideways; a one-line header bar; status pills show only the icon; popups rise
 //     from the bottom and lock the page behind them, and tapping the mask closes them without hitting what is underneath;
