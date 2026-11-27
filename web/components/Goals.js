@@ -32,10 +32,14 @@ function GoalsForm() {
     return { id: i, original: goal, text: linked ? goal.text : goal ?? "", group: linked && !missing ? goal.group : "", target: linked ? goal.target : 10, missing };
   }));
   const update = (id, patch) => setRows((current) => current.map((row) => row.id === id ? { ...row, ...patch } : row));
+  const goalTarget = (value) => {
+    const target = Number(value);
+    return Number.isInteger(target) && target > 0 ? target : 10;
+  };
   const save = () => act.extras({
     yearGoalsTitle: f.title.trim(),
     yearGoals: rows.map((row) => row.group
-      ? { text: row.text, group: row.group, target: Number(row.target) }
+      ? { text: row.text, group: row.group, target: goalTarget(row.target) }
       : typeof row.original === "string" && row.text === row.original ? row.original : row.text),
   }, { close: true });
   return html`<div class="card form">

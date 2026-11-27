@@ -205,9 +205,10 @@ await type(`document.querySelector('#b-goals .goal-text')`, "测试完成目标"
 await ev(`(() => { const e = document.querySelector('#b-goals .goal-card'); e.value = "g-fx"; e.dispatchEvent(new Event("change", { bubbles: true })); return true })()`); await sleep(100);
 await type(`document.querySelector('#b-goals .goal-target')`, "10");
 check("goal editor offers card binding and target controls", await ev(`!!document.querySelector('#b-goals .goal-card option[value="g-fx"]') && !!document.querySelector('#b-goals .goal-target')`));
+await ev(`(() => { const e = document.querySelector('#b-goals .goal-target'); e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); return true })()`);
 if (process.env.GOAL_EDITOR_SCREENSHOT) await page.screenshot(process.env.GOAL_EDITOR_SCREENSHOT);
 await click(`${btn("#b-goals .form", "保存")}`); await sleep(500);
-check("linked goal saves structured data instead of object text", JSON.stringify((await doc()).extras.yearGoals) === JSON.stringify([{ text: "测试完成目标", group: "g-fx", target: 10 }]));
+check("empty goal target falls back to 10 and saves structured data", JSON.stringify((await doc()).extras.yearGoals) === JSON.stringify([{ text: "测试完成目标", group: "g-fx", target: 10 }]));
 check("B1: folded and current done items count toward 5/10", await ev(`document.querySelector('.goal-prog')?.textContent.trim() === "5/10"`));
 if (process.env.GOAL_PROGRESS_BEFORE_SCREENSHOT) {
   await ev(`document.querySelector('#b-goals').scrollIntoView({ block: "center" })`); await sleep(250);
